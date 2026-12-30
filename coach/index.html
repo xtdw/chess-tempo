@@ -1,0 +1,47 @@
+﻿<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Tempo • Chess Analysis</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101918;color:#eff6ee;font:14px/1.4 "Segoe UI",sans-serif;margin:15px;font-variant-numeric:tabular-nums}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{font:bold 24px Georgia}small{font:700 10px "Segoe UI",sans-serif;letter-spacing:1px;color:#96cbbb}
+section{background:#213530;border-radius:12px;padding:10px 13px;margin:12px 0}
+strong{font-size:21px;color:#6bf1b3}b{color:#ffbd67;display:block;min-height:19px}
+p,#pv,#tip{color:#bed4cb;font-size:13px;margin:6px 0}
+#pv{font-size:14px;min-height:20px;color:#eff6ee}
+#score{font-weight:700}#bar{background:#070e0d;height:5px;border-radius:6px;overflow:hidden;margin:5px 0}
+#fill{background:#fff7e5;height:100%;width:50%;transition:width .2s}
+nav{display:flex;gap:3px;background:#080f0e;padding:3px;border-radius:10px;margin:8px 0}
+button{background:#314842;border:0;padding:7px 12px;border-radius:8px;color:inherit;cursor:pointer;font:600 13px "Segoe UI",sans-serif}
+nav button{flex:1;background:transparent;color:#bed4cb;padding:7px 0}
+button:hover{background:#405d55}button[aria-pressed=true]{background:#a0edc7;color:#102620}
+input{accent-color:#6bf1b3;vertical-align:middle;cursor:pointer}
+#depth{width:100%;margin:7px 0}#target{color:#6bf1b3;font-weight:700}
+footer{border-top:1px solid #314842;padding-top:10px;margin-top:10px}
+</style>
+<header>♞ Tempo <small id="context" style="text-transform:uppercase">STOCKFISH 19 LITE</small></header>
+<section>
+<div class="row"><strong>Connecting…</strong><span></span></div>
+<b></b>
+<p aria-live="polite"></p>
+<div id="analysis" hidden>
+<div class="row"><small>WHITE</small><div id="score"></div><small>BLACK</small></div>
+<div id="bar"><div id="fill"></div></div>
+<div id="pv" title="Stockfish’s projected line"></div>
+</div>
+</section>
+<form id="sync" hidden>
+<input id="fen" required placeholder="Paste matching FEN" aria-label="Position FEN" style="width:70%;padding:7px;border-radius:6px;cursor:text">
+<button>Sync</button>
+</form>
+<small>ANALYSIS MODE</small>
+<nav aria-label="Analysis mode">
+<button id="quick">Quick</button><button id="fixed">Depth</button><button id="max">Maximum</button>
+</nav>
+<div id="settings" hidden>
+<label class="row" for="depth">Target depth <output id="target" for="depth"></output></label>
+<input type="range" id="depth" min="6" max="40" step="1" value="20">
+</div>
+<div id="tip"></div>
+<footer><label><input type="checkbox" id="reply" checked> Show predicted reply</label><button id="pause">Pause</button></footer>
+<script type="module" src="app.js"></script></html>
