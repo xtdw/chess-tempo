@@ -1,29 +1,150 @@
-# Tempo — standard chess practice and review
+# Tempo • Chess Analysis
 
-Version 1.3 removes the computer-only restriction: Tempo now analyzes live and daily games against other users on Lichess and Chess.com, as well as computer games, analysis boards, studies, practice and completed game review. Reload the unpacked extension and reopen its controller after updating. These page types were developed against simulated boards. Live page layouts may differ.
+Tempo is a Chromium extension (Manifest V3) that overlays Stockfish recommendations on Chess.com and Lichess boards, right next to the board. It runs an engine locally in your browser, shows a best move and a predicted reply as arrows, and leaves every move to you — no account, no server, no remote engine.
 
-For a finished game, open Analysis or Game Review and step back to the position you want to study. Tempo looks for a result or a dedicated review route. If detection fails, import the completed PGN in the site's standalone analysis board. If the controller requests FEN, paste the full position including the side to move and click Sync. The pieces must match the displayed board. Standard chess only.
+Current version: **1.3.0**.
 
-In Chrome open chrome://extensions or in Edge open edge://extensions. Enable Developer mode, click Load unpacked and select the coach folder next to this file. Pin Tempo for quick access.
+## What it does
 
-Start a standard game against the built-in computer at https://www.chess.com/play/computer or use Play with the computer on https://lichess.org. Click Tempo in that tab. Keep the small controller open beside the board. If the browser suspends a minimized window, restore it.
+- Works on **Chess.com** and **Lichess** in live games, daily games, computer games, analysis boards, studies / practice and post-game review.
+- Runs **Stockfish 19 Lite** locally (WebAssembly) in each controller window.
+- Draws a **solid green arrow** for the engine's best move and a **dashed amber arrow** for the predicted reply on the board, without clicking anything.
+- Shows evaluation, mate distance, and a short expected line (up to 6 half-moves) in the controller.
+- Never plays or submits moves; it only displays visual guidance.
 
-Green shows Stockfish's choice for whoever is on move. Dashed amber predicts the reply to that choice. The prediction can differ from the actual bot move. The controller displays algebraic notation including promotions. Pause hides the arrows. Close the window to stop analysis.
+> **Fair play:** Tempo is visual guidance, but it does not submit moves. Using engine assistance during games against other users may violate the sites' rules. In particular, Lichess prohibits programmatic GUI moves even against its own AI. Check the rules before using it in rated play.
+> - [Lichess fair play](https://lichess.org/page/fair-play)
+> - [Chess.com fair play](https://www.chess.com/legal/fair-play)
 
-Start from the initial position if Tempo cannot sync mid-game. Site markup can change. Lichess uses the displayed AI name to tell computer games from live games, piece positions and the move list. Chess.com uses the board's position with a piece and move list fallback. No account or remote engine is required. Using engine hints against other users may violate the sites' fair-play rules.
+## Requirements
 
-Rules are at https://lichess.org/page/fair-play and https://www.chess.com/legal/fair-play.
+- A Chromium-based browser: Chrome, Edge, Brave, Helium, etc.
+- Windows, macOS or Linux. (The guide assumes Windows paths, but works anywhere.)
+
+## Install
+
+Tempo is not on the Chrome Web Store; install it unpacked.
+
+1. Download or clone this repository:
+   ```powershell
+   git clone https://github.com/xtdw/chess-tempo.git
+   ```
+2. Open your browser's extensions page:
+   - Chrome: `chrome://extensions`
+   - Edge: `edge://extensions`
+   - Brave: `brave://extensions`
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and select the `coach` folder inside the repository. That folder contains `manifest.json`.
+5. Pin **Tempo** to the toolbar (puzzle icon → Pin).
+
+## Use it
+
+1. Open a supported board on Chess.com or Lichess — for example:
+   - Chess.com: a live, daily, computer or analysis board, e.g. `https://www.chess.com/analysis`
+   - Lichess: a game, computer game, analysis board, study or practice position, e.g. `https://lichess.org/analysis`
+2. Click the **Tempo** icon in the toolbar of **that tab**. A small controller window opens (keep the board tab as the selected tab).
+3. Keep the controller window open beside the board:
+   - The green arrow follows the position on screen as you move back and forth or play on.
+   - Pause stops the search and hides the arrows; Resume turns them back on.
+   - Closing the controller ends the session and removes the arrows.
+   - If the browser suspends a minimized window, restore it.
+4. After editing anything, close the controller, click **Reload** on Tempo in the extensions page, and click the toolbar icon again from the board tab.
+
+### Supported pages
+
+The controller header shows what it detected:
+
+| Context | Lichess | Chess.com |
+| --- | --- | --- |
+| Live | game against a user | `/game/live/<id>`, `/game/<id>` or `/game/<type>/<id>` |
+| Daily | game against a user | `/game/daily/<id>` |
+| Computer | game with a built-in Stockfish level 1–8 | `/play/computer` or `/game/computer/<id>` |
+| Analysis | `/analysis` and subpaths, including FEN positions | `/analysis` |
+| Study | `/study/…` | — |
+| Practice | `/practice/…` | `/practice`, `/puzzles/practice` |
+| Review | game/analysis page with a shown result | finished game page, or `/analysis/game/<type>/<id>/review` |
+
+Standard chess only. Variant pages (Chess960, Atomic, Antichess, Crazyhouse, Horde, Racing Kings, Three-check, etc.) are skipped. General puzzle competitions and tournament broadcasts are not supported.
+
+## How it reads the board
+
+Tempo injects a small script into the page (main world) that finds the visible board and reads the current position:
+
+- **Chess.com:** prefers the board's own game API (`wc-chess-board.game.getFEN()` / `getFen()`); falls back to the piece positions and the move list if the API is unavailable. Arrow orientation follows the flipped state (class, orientation attribute, and `getOptions().flipped`).
+- **Lichess:** reads the `cg-board` piece positions plus the move list or the analysis node's FEN.
+- If the position cannot be identified directly, the controller asks for the FEN. Paste the full position in the field and click **Sync** — Tempo verifies the pieces match the displayed board; check the side to move and castling rights yourself.
+- Positions are reconstructed through the display, so moving back and forward in a finished or analysed game follows the displayed position.
 
 ## Analysis modes
 
-Quick searches for 650 ms. Depth searches to a target of 6–40 and shows current progress. Maximum runs Stockfish 19 Lite continuously on one CPU core until the position changes, you pause, or you close the controller. Deep searches can cost battery life. The green move can change as the engine searches. Mode, depth and reply visibility are saved locally.
+| Mode | Engine command | Behavior |
+| --- | --- | --- |
+| **Quick** | `go movetime 650` | Default. About 0.65 seconds per position. |
+| **Depth** | `go depth N` | Target 6–40 (initial 20). Fast replies move on; high depths can take minutes. |
+| **Maximum** | `go infinite` | Searches continuously on one CPU core until the position changes, you pause, or you close the controller. |
 
-The score is always from White's perspective. Positive favors White and negative favors Black. The bar represents the relative evaluation, not a win probability. The line shows up to six half-moves. Turn off Show predicted reply to hide both the line and dashed arrow.
+- **Evaluation** is always from White's perspective (positive = White better, negative = Black better). The bar shows relative evaluation, not win probability.
+- **Show predicted reply** toggles the dashed amber arrow and the projected line.
+- Mode, depth and reply visibility are saved in local storage.
 
-## Components
+## Troubleshooting
 
-Stockfish.js 19 lite single-threaded from npm stockfish 19.0.2 (GPLv3, https://github.com/nmrugg/stockfish.js). Chess.js 1.4.0 from npm (BSD-2-Clause, https://github.com/jhlywa/chess.js). License texts are included in coach.
+| Controller says | What to check |
+| --- | --- |
+| Waiting for board | Confirm the selected tab and page type. Lichess live games use `/game/<id>` or `/<id>`; Chess.com uses `/game/<type>/<id>`, `/game/<id>` or `/play/computer`. |
+| Review after play | The end of the game could not be confirmed. Wait for the result or open the game in review/analysis. |
+| Syncing board | Paste the full FEN for the displayed position and click **Sync**. Pieces must match. Verify side to move and castling rights. |
+| Board not visible / Reading pieces | Restore the browser window, let move animations finish, and reload the page. Site markup can change. |
+| Disconnected | Reopen Tempo from the board tab to restore temporary access. |
+| Engine error | Reopen the controller. Make sure `stockfish-19-lite-single.js` and `.wasm` are both present in `coach/`. |
 
-## Testing
+**Reviewing a finished game:** step back from checkmate or a draw to a position with legal moves. If the site hides the result, import the finished PGN in the site's standalone analysis board (Tempo has no separate PGN importer).
 
-Run test.py with Playwright and Chromium installed. It uses synthetic pages and temporary host permissions in a disposable extension copy to simulate toolbar access. The installed extension requests activeTab and scripting only. Earlier live testing confirmed Lichess computer arrows in Helium. Chess.com remains unverified live.
+**Extension reload:** after editing the code, close the controller, click Reload on the extensions page, and click the toolbar icon again.
+
+## Project layout
+
+```
+coach/                 the unpacked Chromium extension
+  manifest.json        MV3 manifest: activeTab + scripting, wasm eval
+  open.js              service worker — opens or focuses the controller
+  index.html           controller layout, styles, controls
+  app.js               position polling, chess.js validation, Stockfish worker, UI
+  board.js             board readers and the SVG arrow overlay
+  chess.js             chess.js 1.4.0 (BSD-2-Clause)
+  stockfish-19-lite-single.js / .wasm   Stockfish 19 Lite (GPLv3)
+  Stockfish-LICENSE.txt / chess.js-LICENSE.txt
+test.py                Playwright end-to-end test suite
+HANDOFF.md             detailed technical notes and remaining verification work
+```
+
+How it fits together:
+
+- The toolbar icon's service worker opens a small controller window (`index.html?tab=<id>`), which is just an extension page. No background loop otherwise.
+- Every ~110 ms the controller calls Chrome's `scripting.executeScript` to run `readBoard()` in the selected tab's main world, then runs `paint(data)` to update the SVG overlay inside a shadow root above the board. The overlay is click-through and never interacts with the page.
+- `app.js` merges the observed piece placement with the move list, uses `chess.js` to validate and reconstruct the exact position, and only then sends the FEN to Stockfish.
+- The Stockfish worker runs in the controller window one position at a time. Stale results are discarded when the position changes.
+
+## Development and testing
+
+Only the test suite needs Python. The extension itself is plain JavaScript/HTML/CSS with no build step.
+
+```powershell
+# one-time setup on a fresh machine with uv
+uv venv .venv --python 3.14
+uv pip install playwright==1.66.1
+.\.venv\Scripts\playwright.exe install chromium --no-shell
+
+# run the suite
+.\.venv\Scripts\python.exe -X utf8 test.py
+```
+
+The test prints `Passed` on success. It copies the extension to a temporary folder, grants it temporary host permissions to simulate the toolbar action on synthetic pages, and runs the real extension and engine in a disposable Chromium. The shipped manifest stays unchanged.
+
+The test covers both sides to move, stop/reload, increasing depth, pause/resume, reply visibility, exclusions (e.g. Atomic), live/daily/computer games, analysis boards, study sync, practice with FEN, and wrong-page handling. It does not visit the real sites — the live automated visits hit browser security checks, so the real site DOM can change and needs occasional manual checking.
+
+## Credits and licenses
+
+- **Stockfish.js 19 Lite** (single-threaded) from npm `stockfish@19.0.2`, GPLv3 — bundled with its license in `coach/Stockfish-LICENSE.txt`.
+- **chess.js 1.4.0** from npm, BSD-2-Clause — bundled with its license in `coach/chess.js-LICENSE.txt`.
+- Tempo's own code: add a license if you plan to distribute it (not included yet).
